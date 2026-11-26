@@ -2,7 +2,7 @@
   "name": "diplodoc-toc-tree",
   "displayName": "Diplodoc TOC Tree",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "local",
   "engines": {
     "vscode": "^1.85.0"
@@ -73,6 +73,16 @@
         "command": "diplodocTocTree.copyLink",
         "title": "Копировать ссылку",
         "icon": "$(link)"
+      },
+      {
+        "command": "diplodocTocTree.showAssets",
+        "title": "Показать картинки",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "diplodocTocTree.hideAssets",
+        "title": "✓ Спрятать картинки",
+        "icon": "$(file-media)"
       }
     ],
     "menus": {
@@ -106,7 +116,7 @@
         },
         {
           "command": "diplodocTocTree.refreshNode",
-          "when": "view == diplodocTocTree",
+          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection|tocArticle/",
           "group": "inline"
         },
         {
@@ -131,13 +141,23 @@
         },
         {
           "command": "diplodocTocTree.copyLink",
-          "when": "view == diplodocTocTree",
-          "group": "2_link@1"
+          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle|langRoot/",
+          "group": "3_link@1"
         },
         {
           "command": "diplodocTocTree.refreshNode",
-          "when": "view == diplodocTocTree",
+          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection|tocArticle/",
           "group": "9_refresh@1"
+        },
+        {
+          "command": "diplodocTocTree.showAssets",
+          "when": "view == diplodocTocTree && viewItem =~ /assetsOff/",
+          "group": "2_assets@1"
+        },
+        {
+          "command": "diplodocTocTree.hideAssets",
+          "when": "view == diplodocTocTree && viewItem =~ /assetsOn/",
+          "group": "2_assets@1"
         }
       ]
     }

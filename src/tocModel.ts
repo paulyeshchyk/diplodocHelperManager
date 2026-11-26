@@ -2,31 +2,45 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as yaml from 'js-yaml';
 
-/** Один пункт из toc.yaml (после разворачивания include) */
+/**
+ * Editor-only метаданные пункта toc (Diplodoc их игнорирует).
+ *
+ * Пример в toc.yaml:
+ *   - name: ГОСТы
+ *     href: gosts/index.md
+ *     editor:
+ *       open: gosts/gosts.yaml    # открыть вместо md
+ *       visible: false           # не показывать техпису в панели
+ */
+export interface EditorMeta {
+  /** Относительный (от папки языка или от папки секции) или абсолютный путь */
+  open?: string;
+  /** false — скрыть ноду в TOC Tree; по умолчанию true */
+  visible?: boolean;
+}
+
 export interface TocNodeData {
-  /** Отображаемое имя */
   name: string;
-  /** Относительный путь к md/yaml (от папки языка) */
   href?: string;
-  /** Абсолютный путь к файлу, который нужно открыть при клике */
+  /** Файл, который реально открываем при клике (md или подмена) */
   filePath?: string;
-  /**
-   * Абсолютный путь к папке секции (для create/rename/delete/move).
-   * Обычно dirname(href) или dirname(include.path).
-   */
+  /** Исходный md/yaml из href (если подмена отсутствует — откроем его) */
+  primaryFilePath?: string;
+  /** Подмена из editor.open (если указана) */
+  editorOpenPath?: string;
+  /** true, если editor.open задан, но файл на диске не найден */
+  editorOpenMissing?: boolean;
   folderPath?: string;
-  /** Скрытый пункт (hidden: true) */
+  /** Diplodoc hidden */
   hidden?: boolean;
-  /** Дочерние узлы */
+  /** Скрыть только в панели техписа */
+  editorVisible?: boolean;
   children: TocNodeData[];
-  /** Исходный путь toc.yaml, из которого взята нода */
   sourceToc?: string;
 }
 
-/** Корневой узел языка (ru / en) */
 export interface LangRoot {
   lang: string;
-  /** Абсолютный путь к папке языка (docs/ru) */
   langDir: string;
   children: TocNodeData[];
 }
@@ -37,6 +51,8 @@ export interface ProjectRoots {
   languages: string[];
   roots: LangRoot[];
 }
+
+const EXCLUDED_ASSET_NAMES = new Set(['toc.yaml', 'index.yaml', 'index.md']);
 
 export function findDocsRoot(workspaceRoot: string): string | undefined {
   const candidate = path.join(workspaceRoot, 'docs');
@@ -50,7 +66,6 @@ export function findDocsRoot(workspaceRoot: string): string | undefined {
 export function readLanguages(yfmPath: string): string[] {
   const content = fs.readFileSync(yfmPath, 'utf8');
   const data = yaml.load(content) as any;
-
   const langs: string[] = [];
 
   if (Array.isArray(data?.langs)) {
@@ -60,14 +75,12 @@ export function readLanguages(yfmPath: string): string[] {
       }
     }
   }
-
   if (typeof data?.lang === 'string' && data.lang.trim()) {
     const primary = data.lang.trim();
     if (!langs.includes(primary)) {
       langs.unshift(primary);
     }
   }
-
   if (Array.isArray(data?.['docs-viewer']?.langs)) {
     for (const l of data['docs-viewer'].langs) {
       if (typeof l === 'string' && l.trim() && !langs.includes(l.trim())) {
@@ -75,44 +88,82 @@ export function readLanguages(yfmPath: string): string[] {
       }
     }
   }
-
   return langs.length > 0 ? langs : ['ru'];
 }
 
-/**
- * Вычисляет папку секции по href / include.path.
- */
+function parseEditorMeta(item: any): EditorMeta | undefined {
+  if (!item || typeof item !== 'object') {
+    return undefined;
+  }
+  if (item.editor && typeof item.editor === 'object') {
+    const open = typeof item.editor.open === 'string' ? item.editor.open : undefined;
+    const visible =
+      typeof item.editor.visible === 'boolean' ? item.editor.visible : undefined;
+    if (open !== undefined || visible !== undefined) {
+      return { open, visible };
+    }
+  }
+  // плоские алиасы на всякий случай
+  const open = typeof item.editorOpen === 'string' ? item.editorOpen : undefined;
+  const visible =
+    typeof item.editorVisible === 'boolean' ? item.editorVisible : undefined;
+  if (open !== undefined || visible !== undefined) {
+    return { open, visible };
+  }
+  return undefined;
+}
+
+function resolveExisting(...candidates: string[]): string | undefined {
+  for (const c of candidates) {
+    if (c && fs.existsSync(c)) {
+      return c;
+    }
+  }
+  return undefined;
+}
+
 function resolveFolderPath(
   langDir: string,
   tocDir: string,
   href?: string,
   includePath?: string
 ): string | undefined {
-  // 1) include.path → папка, где лежит вложенный toc.yaml
   if (includePath) {
-    let nestedToc = path.resolve(langDir, includePath);
-    if (!fs.existsSync(nestedToc)) {
-      nestedToc = path.resolve(tocDir, includePath);
-    }
+    const nestedToc =
+      resolveExisting(path.resolve(langDir, includePath), path.resolve(tocDir, includePath)) ??
+      path.resolve(langDir, includePath);
     if (fs.existsSync(nestedToc)) {
       return path.dirname(nestedToc);
     }
   }
-
-  // 2) href → папка файла (…/Предисловие/index.md → …/Предисловие)
   if (href) {
-    let file = path.resolve(langDir, href);
-    if (!fs.existsSync(file)) {
-      file = path.resolve(tocDir, href);
-    }
-    if (fs.existsSync(file)) {
-      return path.dirname(file);
-    }
-    // даже если файла ещё нет — берём dirname от ожидаемого пути
-    return path.dirname(path.resolve(langDir, href));
+    const file =
+      resolveExisting(path.resolve(langDir, href), path.resolve(tocDir, href)) ??
+      path.resolve(langDir, href);
+    return path.dirname(file);
   }
-
   return undefined;
+}
+
+/**
+ * Резолв editor.open относительно langDir, папки секции, tocDir.
+ */
+function resolveEditorOpen(
+  openRel: string,
+  langDir: string,
+  sectionDir: string | undefined,
+  tocDir: string
+): { path?: string; missing: boolean } {
+  const candidates = [
+    path.resolve(langDir, openRel),
+    sectionDir ? path.resolve(sectionDir, openRel) : '',
+    path.resolve(tocDir, openRel),
+  ].filter(Boolean);
+  const found = resolveExisting(...candidates);
+  if (found) {
+    return { path: found, missing: false };
+  }
+  return { path: candidates[0], missing: true };
 }
 
 function loadTocRecursive(
@@ -122,22 +173,18 @@ function loadTocRecursive(
 ): TocNodeData[] {
   const normalized = path.normalize(tocFilePath);
   if (visited.has(normalized)) {
-    console.warn(`[diplodoc-toc-tree] Cycle detected: ${normalized}`);
     return [];
   }
   visited.add(normalized);
 
   if (!fs.existsSync(tocFilePath)) {
-    console.warn(`[diplodoc-toc-tree] toc not found: ${tocFilePath}`);
     return [];
   }
 
   let data: any;
   try {
-    const content = fs.readFileSync(tocFilePath, 'utf8');
-    data = yaml.load(content);
-  } catch (e) {
-    console.error(`[diplodoc-toc-tree] Failed to parse ${tocFilePath}`, e);
+    data = yaml.load(fs.readFileSync(tocFilePath, 'utf8'));
+  } catch {
     return [];
   }
 
@@ -150,68 +197,103 @@ function loadTocRecursive(
       continue;
     }
 
+    const editor = parseEditorMeta(item);
+    // Скрытые только для панели техписа — не попадаем в дерево
+    if (editor?.visible === false) {
+      continue;
+    }
+
     const name = typeof item.name === 'string' ? item.name : item.href || 'Без имени';
-    const hidden = item.hidden === true;
     const href = typeof item.href === 'string' ? item.href : undefined;
     const includePath =
       item.include && typeof item.include === 'object' && typeof item.include.path === 'string'
         ? item.include.path
         : undefined;
 
+    const folderPath = resolveFolderPath(langDir, tocDir, href, includePath);
+
+    let primaryFilePath: string | undefined;
+    if (href) {
+      primaryFilePath = resolveExisting(
+        path.resolve(langDir, href),
+        path.resolve(tocDir, href)
+      );
+    }
+
+    let editorOpenPath: string | undefined;
+    let editorOpenMissing = false;
+    if (editor?.open) {
+      const resolved = resolveEditorOpen(editor.open, langDir, folderPath, tocDir);
+      editorOpenPath = resolved.path;
+      editorOpenMissing = resolved.missing;
+    }
+
+    // Что открываем по клику: подмена если есть на диске, иначе primary
+    const filePath =
+      editorOpenPath && !editorOpenMissing
+        ? editorOpenPath
+        : primaryFilePath;
+
     const node: TocNodeData = {
       name,
       href,
-      hidden,
+      primaryFilePath,
+      editorOpenPath,
+      editorOpenMissing: editor?.open ? editorOpenMissing : undefined,
+      filePath,
+      folderPath,
+      hidden: item.hidden === true,
+      editorVisible: editor?.visible,
       children: [],
       sourceToc: tocFilePath,
-      folderPath: resolveFolderPath(langDir, tocDir, href, includePath),
     };
 
-    if (href) {
-      const candidate = path.resolve(langDir, href);
-      if (fs.existsSync(candidate)) {
-        node.filePath = candidate;
-      } else {
-        const alt = path.resolve(tocDir, href);
-        if (fs.existsSync(alt)) {
-          node.filePath = alt;
-        }
-      }
-    }
-
-    // include → дети
     if (includePath) {
-      let nestedToc = path.resolve(langDir, includePath);
-      if (!fs.existsSync(nestedToc)) {
-        nestedToc = path.resolve(tocDir, includePath);
-      }
-      if (fs.existsSync(nestedToc)) {
+      const nestedToc = resolveExisting(
+        path.resolve(langDir, includePath),
+        path.resolve(tocDir, includePath)
+      );
+      if (nestedToc) {
         node.children = loadTocRecursive(nestedToc, langDir, new Set(visited));
-      } else {
-        console.warn(`[diplodoc-toc-tree] include not found: ${includePath} (from ${tocFilePath})`);
       }
     }
 
-    // inline items
     if (Array.isArray(item.items) && item.items.length > 0) {
       for (const child of item.items) {
-        const childName = typeof child.name === 'string' ? child.name : child.href || 'Без имени';
+        const childEditor = parseEditorMeta(child);
+        if (childEditor?.visible === false) {
+          continue;
+        }
+        const childName =
+          typeof child.name === 'string' ? child.name : child.href || 'Без имени';
         const childHref = typeof child.href === 'string' ? child.href : undefined;
-        const childNode: TocNodeData = {
+        const childFolder = resolveFolderPath(langDir, tocDir, childHref, undefined);
+        let childPrimary: string | undefined;
+        if (childHref) {
+          childPrimary = resolveExisting(
+            path.resolve(langDir, childHref),
+            path.resolve(tocDir, childHref)
+          );
+        }
+        let childOpen: string | undefined;
+        let childMissing = false;
+        if (childEditor?.open) {
+          const r = resolveEditorOpen(childEditor.open, langDir, childFolder, tocDir);
+          childOpen = r.path;
+          childMissing = r.missing;
+        }
+        node.children.push({
           name: childName,
           href: childHref,
+          primaryFilePath: childPrimary,
+          editorOpenPath: childOpen,
+          editorOpenMissing: childEditor?.open ? childMissing : undefined,
+          filePath: childOpen && !childMissing ? childOpen : childPrimary,
+          folderPath: childFolder,
           hidden: child.hidden === true,
           children: [],
           sourceToc: tocFilePath,
-          folderPath: resolveFolderPath(langDir, tocDir, childHref, undefined),
-        };
-        if (childHref) {
-          const c = path.resolve(langDir, childHref);
-          if (fs.existsSync(c)) {
-            childNode.filePath = c;
-          }
-        }
-        node.children.push(childNode);
+        });
       }
     }
 
@@ -226,7 +308,6 @@ export function buildProjectModel(workspaceRoot: string): ProjectRoots | undefin
   if (!docsRoot) {
     return undefined;
   }
-
   const yfmPath = path.join(docsRoot, '.yfm');
   const languages = readLanguages(yfmPath);
   const roots: LangRoot[] = [];
@@ -234,16 +315,12 @@ export function buildProjectModel(workspaceRoot: string): ProjectRoots | undefin
   for (const lang of languages) {
     const langDir = path.join(docsRoot, lang);
     if (!fs.existsSync(langDir) || !fs.statSync(langDir).isDirectory()) {
-      console.warn(`[diplodoc-toc-tree] language folder missing: ${langDir}`);
       continue;
     }
-
     const tocPath = path.join(langDir, 'toc.yaml');
     if (!fs.existsSync(tocPath)) {
-      console.warn(`[diplodoc-toc-tree] toc.yaml missing in ${langDir}`);
       continue;
     }
-
     roots.push({
       lang,
       langDir,
@@ -254,6 +331,81 @@ export function buildProjectModel(workspaceRoot: string): ProjectRoots | undefin
   if (roots.length === 0) {
     return undefined;
   }
-
   return { docsRoot, yfmPath, languages, roots };
+}
+
+/**
+ * Содержимое папки секции для режима «показать артефакты».
+ * Исключаем toc.yaml, index.yaml и папки дочерних статей (из toc-детей).
+ */
+export function listSectionAssets(
+  sectionFolder: string,
+  childSectionFolders: Set<string>
+): Array<{ name: string; fullPath: string; isDirectory: boolean }> {
+  if (!fs.existsSync(sectionFolder) || !fs.statSync(sectionFolder).isDirectory()) {
+    return [];
+  }
+
+  const entries = fs.readdirSync(sectionFolder, { withFileTypes: true });
+  const result: Array<{ name: string; fullPath: string; isDirectory: boolean }> = [];
+
+  for (const ent of entries) {
+    if (ent.name.startsWith('.')) {
+      continue;
+    }
+    if (EXCLUDED_ASSET_NAMES.has(ent.name)) {
+      continue;
+    }
+    const full = path.join(sectionFolder, ent.name);
+    if (ent.isDirectory()) {
+      const norm = path.normalize(full);
+      // папка дочерней статьи из toc — не показываем (она уже нода дерева)
+      if (childSectionFolders.has(norm)) {
+        continue;
+      }
+      result.push({ name: ent.name, fullPath: full, isDirectory: true });
+    } else if (ent.isFile()) {
+      result.push({ name: ent.name, fullPath: full, isDirectory: false });
+    }
+  }
+
+  result.sort((a, b) => {
+    if (a.isDirectory !== b.isDirectory) {
+      return a.isDirectory ? -1 : 1;
+    }
+    return a.name.localeCompare(b.name, 'ru');
+  });
+  return result;
+}
+
+/** Рекурсивно — файлы/папки внутри asset-папки (без фильтра child sections) */
+export function listDirAssets(
+  dir: string
+): Array<{ name: string; fullPath: string; isDirectory: boolean }> {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+    return [];
+  }
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  const result: Array<{ name: string; fullPath: string; isDirectory: boolean }> = [];
+  for (const ent of entries) {
+    if (ent.name.startsWith('.')) {
+      continue;
+    }
+    if (EXCLUDED_ASSET_NAMES.has(ent.name)) {
+      continue;
+    }
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      result.push({ name: ent.name, fullPath: full, isDirectory: true });
+    } else if (ent.isFile()) {
+      result.push({ name: ent.name, fullPath: full, isDirectory: false });
+    }
+  }
+  result.sort((a, b) => {
+    if (a.isDirectory !== b.isDirectory) {
+      return a.isDirectory ? -1 : 1;
+    }
+    return a.name.localeCompare(b.name, 'ru');
+  });
+  return result;
 }

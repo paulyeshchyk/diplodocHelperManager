@@ -1,6 +1,11 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
-import { TocTreeProvider, TreeElement, getFolderPathFromElement } from './tocTreeProvider';
+import {
+  TocTreeProvider,
+  TreeElement,
+  TocElement,
+  getFolderPathFromElement,
+} from './tocTreeProvider';
 import { findDocsRoot } from './tocModel';
 
 let provider: TocTreeProvider | undefined;
@@ -8,25 +13,21 @@ let treeView: vscode.TreeView<TreeElement> | undefined;
 
 async function callHelper(commandId: string, folderPath: string | undefined): Promise<void> {
   if (!folderPath) {
-    vscode.window.showWarningMessage(
-      'Не удалось определить папку секции для этой ноды.'
-    );
+    vscode.window.showWarningMessage('Не удалось определить папку секции для этой ноды.');
     return;
   }
   if (!fs.existsSync(folderPath)) {
     vscode.window.showWarningMessage(`Папка не найдена: ${folderPath}`);
     return;
   }
-
   const uri = vscode.Uri.file(folderPath);
-
   try {
     await vscode.commands.executeCommand(commandId, uri);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (/command .* not found/i.test(msg) || /not found/i.test(msg)) {
       vscode.window.showErrorMessage(
-        `Команда «${commandId}» недоступна. Установите и включите расширение Diplodoc Helper.`
+        `Команда «${commandId}» недоступна. Установите расширение Diplodoc Helper.`
       );
     } else {
       vscode.window.showErrorMessage(`Ошибка «${commandId}»: ${msg}`);
@@ -34,19 +35,12 @@ async function callHelper(commandId: string, folderPath: string | undefined): Pr
   }
 }
 
-function folderFromArgs(element?: TreeElement): string | undefined {
-  return getFolderPathFromElement(element);
-}
-
 function updateTreeViewTitle(): void {
   if (!treeView || !provider) {
     return;
   }
-  // Подпись режима в заголовке панели
   treeView.title =
-    provider.viewMode === 'list'
-      ? 'Документация (список)'
-      : 'Документация (дерево)';
+    provider.viewMode === 'list' ? 'Документация (список)' : 'Документация (дерево)';
 }
 
 export function activate(context: vscode.ExtensionContext) {
@@ -56,39 +50,30 @@ export function activate(context: vscode.ExtensionContext) {
       : undefined;
 
   provider = new TocTreeProvider(workspaceRoot);
-
-  // Начальный контекст для when-clause иконок
   vscode.commands.executeCommand('setContext', 'diplodocTocTree.viewMode', 'tree');
 
   treeView = vscode.window.createTreeView('diplodocTocTree', {
     treeDataProvider: provider,
-    // Collapse All имеет смысл только в режиме дерева;
-    // в списке ноды без шевронов — кнопка просто ничего не делает.
     showCollapseAll: true,
   });
   context.subscriptions.push(treeView);
   updateTreeViewTitle();
 
-  // ─── Обновить всё ─────────────────────────────────────────────────────
   context.subscriptions.push(
-    vscode.commands.registerCommand('diplodocTocTree.refresh', () => {
-      provider?.refresh();
-    })
+    vscode.commands.registerCommand('diplodocTocTree.refresh', () => provider?.refresh())
   );
 
-  // ─── Переключатель Дерево ↔ Список ────────────────────────────────────
   const applyMode = (mode: 'tree' | 'list') => {
-    if (!provider) return;
+    if (!provider) {
+      return;
+    }
     provider.setViewMode(mode);
     updateTreeViewTitle();
     vscode.window.setStatusBarMessage(
-      mode === 'list'
-        ? 'TOC: режим списка (все разделы видны)'
-        : 'TOC: режим дерева',
+      mode === 'list' ? 'TOC: режим списка' : 'TOC: режим дерева',
       2500
     );
   };
-
   context.subscriptions.push(
     vscode.commands.registerCommand('diplodocTocTree.showAsList', () => applyMode('list'))
   );
@@ -97,15 +82,26 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand(
-      'diplodocTocTree.refreshNode',
-      (element?: TreeElement) => {
-        provider?.refresh();
-        if (element) {
-          provider?.refreshNode(element);
-        }
+    vscode.commands.registerCommand('diplodocTocTree.refreshNode', (element?: TreeElement) => {
+      provider?.refresh();
+      if (element) {
+        provider?.refreshNode(element);
       }
-    )
+    })
+  );
+
+  // Показать / спрятать артефакты (картинки и пр.)
+  const toggleAssets = (element?: TreeElement) => {
+        if (!element || element.kind !== 'toc') {
+          return;
+        }
+        provider?.toggleAssets(element.folderPath);
+  };
+  context.subscriptions.push(
+    vscode.commands.registerCommand('diplodocTocTree.showAssets', toggleAssets)
+  );
+  context.subscriptions.push(
+    vscode.commands.registerCommand('diplodocTocTree.hideAssets', toggleAssets)
   );
 
   context.subscriptions.push(
@@ -116,8 +112,17 @@ export function activate(context: vscode.ExtensionContext) {
           vscode.window.showWarningMessage(`Файл не найден: ${filePath}`);
           return;
         }
+        // Uri.file корректно кодирует кириллицу; проблема была в showTextDocument
+        // (он только для текста). vscode.open открывает md, yaml, png и т.д.
         const uri = vscode.Uri.file(filePath);
-
+        const TEXT_EXT = new Set([
+          '.md', '.yaml', '.yml', '.json', '.txt', '.ts', '.js', '.css', '.html', '.xml',
+        ]);
+        const ext = filePath.includes('.')
+          ? filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+          : '';
+        if (TEXT_EXT.has(ext)) {
+          // Для текста: переиспользовать вкладку, если уже открыта
         for (const group of vscode.window.tabGroups.all) {
           for (const tab of group.tabs) {
             if (
@@ -132,13 +137,15 @@ export function activate(context: vscode.ExtensionContext) {
             }
           }
         }
-
         await vscode.window.showTextDocument(uri, { preview: false });
+          return;
+        }
+        // Картинки, бинарники, прочее — штатный open VS Code
+        await vscode.commands.executeCommand('vscode.open', uri);
       }
     )
   );
 
-  // ─── Обёртки → diplodoc-helper ────────────────────────────────────────
   const helperWrappers: Array<{ id: string; helperCmd: string }> = [
     { id: 'diplodocTocTree.createSection', helperCmd: 'diplodoc-helper.createSection' },
     { id: 'diplodocTocTree.deleteSection', helperCmd: 'diplodoc-helper.smart.delete' },
@@ -150,14 +157,12 @@ export function activate(context: vscode.ExtensionContext) {
   for (const w of helperWrappers) {
     context.subscriptions.push(
       vscode.commands.registerCommand(w.id, async (element?: TreeElement) => {
-        const folder = folderFromArgs(element);
-        await callHelper(w.helperCmd, folder);
+        await callHelper(w.helperCmd, getFolderPathFromElement(element));
         provider?.refresh();
       })
     );
   }
 
-  // ─── Watcher ──────────────────────────────────────────────────────────
   if (workspaceRoot) {
     const docsRoot = findDocsRoot(workspaceRoot);
     if (docsRoot) {

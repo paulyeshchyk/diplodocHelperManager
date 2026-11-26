@@ -1,14 +1,21 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
-import { buildProjectModel, LangRoot, ProjectRoots, TocNodeData } from './tocModel';
+import {
+  buildProjectModel,
+  LangRoot,
+  listDirAssets,
+  listSectionAssets,
+  ProjectRoots,
+  TocNodeData,
+} from './tocModel';
 
 export type ViewMode = 'tree' | 'list';
 
-export type TreeElement = LangRootElement | TocElement;
+export type TreeElement = LangRootElement | TocElement | FsElement;
 
 export class LangRootElement {
   readonly kind = 'lang' as const;
   constructor(public readonly data: LangRoot) { }
-
   get folderPath(): string {
     return this.data.langDir;
   }
@@ -19,13 +26,22 @@ export class TocElement {
   constructor(
     public readonly data: TocNodeData,
     public readonly lang: string,
-    /** Глубина для режима списка (0 = сразу под языком) */
     public readonly depth: number = 0
   ) { }
-
   get folderPath(): string | undefined {
     return this.data.folderPath;
   }
+}
+
+/** Файл или папка-артефакт под секцией (картинки и т.п.) */
+export class FsElement {
+  readonly kind = 'fs' as const;
+  constructor(
+    public readonly name: string,
+    public readonly fullPath: string,
+    public readonly isDirectory: boolean,
+    public readonly depth: number = 0
+  ) { }
 }
 
 export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
@@ -36,6 +52,9 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
 
   private model: ProjectRoots | undefined;
   private _viewMode: ViewMode = 'tree';
+
+  /** folderPath секций, у которых включён показ артефактов */
+  private assetsExpanded = new Set<string>();
 
   constructor(private workspaceRoot: string | undefined) {
     this.reload();
@@ -50,12 +69,7 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       return;
     }
     this._viewMode = mode;
-    // Контекст для when-clause иконок в title
-    vscode.commands.executeCommand(
-      'setContext',
-      'diplodocTocTree.viewMode',
-      mode
-    );
+    vscode.commands.executeCommand('setContext', 'diplodocTocTree.viewMode', mode);
     this._onDidChangeTreeData.fire();
   }
 
@@ -63,6 +77,26 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
     const next: ViewMode = this._viewMode === 'tree' ? 'list' : 'tree';
     this.setViewMode(next);
     return next;
+  }
+
+  isAssetsShown(folderPath: string | undefined): boolean {
+    if (!folderPath) {
+      return false;
+    }
+    return this.assetsExpanded.has(path.normalize(folderPath));
+  }
+
+  toggleAssets(folderPath: string | undefined): void {
+    if (!folderPath) {
+      return;
+    }
+    const key = path.normalize(folderPath);
+    if (this.assetsExpanded.has(key)) {
+      this.assetsExpanded.delete(key);
+    } else {
+      this.assetsExpanded.add(key);
+    }
+    this._onDidChangeTreeData.fire();
   }
 
   refresh(): void {
@@ -96,19 +130,47 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
         this._viewMode === 'list'
           ? vscode.TreeItemCollapsibleState.None
           : vscode.TreeItemCollapsibleState.Expanded;
-
       const item = new vscode.TreeItem(element.data.lang, collapsible);
       item.contextValue = 'langRoot';
       item.iconPath = new vscode.ThemeIcon('globe');
       item.tooltip = element.data.langDir;
-      //PY
-      //item.resourceUri = vscode.Uri.file(element.data.langDir);
       return item;
     }
 
-    const hasChildren = element.data.children.length > 0;
+    if (element.kind === 'fs') {
+      const label =
+        this._viewMode === 'list'
+          ? formatListLabel(element.name, element.depth)
+          : element.name;
+      const collapsible = element.isDirectory
+        ? this._viewMode === 'list'
+          ? vscode.TreeItemCollapsibleState.None
+          : vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None;
+      const item = new vscode.TreeItem(label, collapsible);
+      item.contextValue = element.isDirectory ? 'fsFolder' : 'fsFile';
+      item.iconPath = element.isDirectory
+        ? new vscode.ThemeIcon('file-directory')
+        : new vscode.ThemeIcon('file');
+      item.tooltip = element.fullPath;
+      if (!element.isDirectory) {
+        item.command = {
+          command: 'diplodocTocTree.openFile',
+          title: 'Открыть',
+          arguments: [element.fullPath],
+        };
+      }
+      return item;
+    }
 
-    // В режиме списка шевронов нет — всё «развернуто» за счёт плоского списка
+    // toc node
+    const hasTocChildren = element.data.children.length > 0;
+    const showAssets = this.isAssetsShown(element.data.folderPath);
+    const hasChildren =
+      this._viewMode === 'list'
+        ? false // в списке дети уже «разложены» на верхнем уровне
+        : hasTocChildren || showAssets;
+
     let collapsible: vscode.TreeItemCollapsibleState;
     if (this._viewMode === 'list') {
       collapsible = vscode.TreeItemCollapsibleState.None;
@@ -118,41 +180,67 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
         : vscode.TreeItemCollapsibleState.None;
     }
 
-    // Отступ только в режиме списка
     const label =
       this._viewMode === 'list'
         ? formatListLabel(element.data.name, element.depth)
         : element.data.name;
 
     const item = new vscode.TreeItem(label, collapsible);
-    item.contextValue = 'tocSection';//hasChildren ? 'tocSection' : 'tocArticle';
-    item.tooltip = [
-      element.data.name,
-      element.data.folderPath ? `📁 ${element.data.folderPath}` : '',
-      element.data.filePath ? `📄 ${element.data.filePath}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
 
-    if (element.data.folderPath) {
-      //PY
-      //item.resourceUri = vscode.Uri.file(element.data.folderPath);
+    // contextValue: учитываем, показаны ли артефакты (для пункта меню)
+    const baseCtx = hasTocChildren ? 'tocSection' : 'tocArticle';
+    item.contextValue = showAssets ? `${baseCtx}+assetsOn` : `${baseCtx}+assetsOff`;
+
+    const tips: string[] = [element.data.name];
+    if (element.data.editorOpenMissing) {
+      tips.push('⚠ Файл подмены (editor.open) не найден');
+      if (element.data.editorOpenPath) {
+        tips.push(`ожидался: ${element.data.editorOpenPath}`);
+      }
+    } else if (element.data.editorOpenPath && element.data.filePath === element.data.editorOpenPath) {
+      tips.push(`открывается: ${element.data.editorOpenPath}`);
     }
+    if (element.data.folderPath) {
+      tips.push(`📁 ${element.data.folderPath}`);
+    }
+    if (element.data.primaryFilePath) {
+      tips.push(`📄 ${element.data.primaryFilePath}`);
+    }
+    item.tooltip = tips.join('\n');
 
-    if (element.data.hidden) {
-      item.description = '(скрыто)';
+    if (showAssets) {
+      // Режим артефактов: заметно, что подглавы скрыты намеренно
+      // item.description = '🖼 артефакты';
+      item.iconPath = new vscode.ThemeIcon(
+        'file-media',
+        new vscode.ThemeColor('charts.red')
+      );
+      // TreeItem не умеет bold/color для label — маркер в начале имени
+      item.label =
+        this._viewMode === 'list'
+          ? formatListLabel(`● ${element.data.name}`, element.depth)
+          : `● ${element.data.name}`;
+    } else if (element.data.editorOpenMissing) {
+      item.description = '⚠ нет подмены';
+      item.iconPath = new vscode.ThemeIcon('warning');
+    } else if (element.data.hidden) {
+      item.description = '(скрыто на сайте)';
       item.iconPath = new vscode.ThemeIcon('eye-closed');
-    } else if (hasChildren) {
+    } else if (element.data.editorOpenPath && !element.data.editorOpenMissing) {
+      item.iconPath = new vscode.ThemeIcon('symbol-file');
+    } else if (hasTocChildren) {
       // item.iconPath = new vscode.ThemeIcon('folder');
     } else {
-      // item.iconPath = new vscode.ThemeIcon('output');
+      // item.iconPath = new vscode.ThemeIcon('markdown');
     }
 
-    if (element.data.filePath) {
+    const openTarget =
+      element.data.filePath || element.data.primaryFilePath;
+    if (openTarget) {
       item.command = {
         command: 'diplodocTocTree.openFile',
         title: 'Открыть',
-        arguments: [element.data.filePath],
+        arguments: [openTarget],
       };
     }
 
@@ -164,22 +252,23 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       return [];
     }
 
-    // ─── Режим СПИСОК: плоский DFS ─────────────────────────────────────
+    // ─── LIST mode ─────────────────────────────────────────────────────
     if (this._viewMode === 'list') {
       if (!element) {
-        // Корень: языки + сразу все их потомки плоско
         const result: TreeElement[] = [];
         for (const root of this.model.roots) {
           result.push(new LangRootElement(root));
-          flattenToc(root.children, root.lang, 0, result);
+          this.flattenTocWithAssets(root.children, root.lang, 0, result);
         }
         return result;
       }
-      // У плоских элементов детей в API нет (все уже на верхнем уровне)
+      // fs-папки в list: тоже плоско не раскрываем через getChildren —
+      // flatten уже положил файлы; для вложенных asset-папок можно
+      // оставить пусто (упростим: в list assets только 1 уровень под секцией)
       return [];
     }
 
-    // ─── Режим ДЕРЕВО ──────────────────────────────────────────────────
+    // ─── TREE mode ─────────────────────────────────────────────────────
     if (!element) {
       return this.model.roots.map((r) => new LangRootElement(r));
     }
@@ -188,33 +277,73 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       return element.data.children.map((c) => new TocElement(c, element.data.lang, 0));
     }
 
+    if (element.kind === 'fs') {
+      if (!element.isDirectory) {
+        return [];
+      }
+      return listDirAssets(element.fullPath).map(
+        (a) => new FsElement(a.name, a.fullPath, a.isDirectory, element.depth + 1)
+      );
+    }
+
+    // toc element
+    // Режим артефактов: только файлы/папки-артефакты, без подглав
+    if (this.isAssetsShown(element.data.folderPath) && element.data.folderPath) {
+      const childFolders = new Set(
+        element.data.children
+          .map((c) => c.folderPath)
+          .filter((p): p is string => !!p)
+          .map((p) => path.normalize(p))
+      );
+      const assets = listSectionAssets(element.data.folderPath, childFolders);
+      return assets.map(
+        (a) => new FsElement(a.name, a.fullPath, a.isDirectory, element.depth + 1)
+      );
+    }
+
     return element.data.children.map(
       (c) => new TocElement(c, element.lang, element.depth + 1)
     );
   }
-}
 
-/** Рекурсивно добавляет все ноды в плоский список с depth */
-function flattenToc(
-  nodes: TocNodeData[],
-  lang: string,
-  depth: number,
-  out: TreeElement[]
-): void {
-  for (const n of nodes) {
-    out.push(new TocElement(n, lang, depth));
-    if (n.children.length > 0) {
-      flattenToc(n.children, lang, depth + 1, out);
+  private flattenTocWithAssets(
+    nodes: TocNodeData[],
+    lang: string,
+    depth: number,
+    out: TreeElement[]
+  ): void {
+    for (const n of nodes) {
+      out.push(new TocElement(n, lang, depth));
+      if (this.isAssetsShown(n.folderPath) && n.folderPath) {
+        // Режим артефактов: подглавы не показываем, только файлы/папки
+        const childFolders = new Set(
+          n.children
+            .map((c) => c.folderPath)
+            .filter((p): p is string => !!p)
+            .map((p) => path.normalize(p))
+        );
+        const assets = listSectionAssets(n.folderPath, childFolders);
+        for (const a of assets) {
+          out.push(new FsElement(a.name, a.fullPath, a.isDirectory, depth + 1));
+          if (a.isDirectory) {
+            for (const nested of listDirAssets(a.fullPath)) {
+              out.push(
+                new FsElement(nested.name, nested.fullPath, nested.isDirectory, depth + 2)
+              );
+            }
+          }
+        }
+      } else if (n.children.length > 0) {
+        this.flattenTocWithAssets(n.children, lang, depth + 1, out);
+      }
     }
   }
 }
 
-/** Визуальный отступ для режима списка */
 function formatListLabel(name: string, depth: number): string {
   if (depth <= 0) {
     return name;
   }
-  // Неразрывные пробелы + маркер уровня (читается техписом как «вложенность»)
   const indent = '\u00A0\u00A0'.repeat(depth);
   const marker = '\u0020';//depth === 1 ? '▸ ' : '· ';
   return `${indent}${marker}${name}`;
@@ -227,5 +356,11 @@ export function getFolderPathFromElement(element: TreeElement | undefined): stri
   if (element.kind === 'lang') {
     return element.folderPath;
   }
-  return element.folderPath;
+  if (element.kind === 'toc') {
+    return element.folderPath;
+  }
+  if (element.kind === 'fs' && element.isDirectory) {
+    return element.fullPath;
+  }
+  return undefined;
 }
