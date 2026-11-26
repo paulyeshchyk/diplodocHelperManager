@@ -1,0 +1,162 @@
+{
+  "name": "diplodoc-toc-tree",
+  "displayName": "Diplodoc TOC Tree",
+  "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
+  "version": "0.3.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "diplodocTocTree",
+          "name": "Документация (TOC)",
+          "icon": "media/dep.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "diplodocTocTree.refresh",
+        "title": "Обновить",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "diplodocTocTree.showAsList",
+        "title": "Показать списком",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "diplodocTocTree.showAsTree",
+        "title": "Показать деревом",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "diplodocTocTree.refreshNode",
+        "title": "Обновить ноду",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "diplodocTocTree.openFile",
+        "title": "Открыть файл"
+      },
+      {
+        "command": "diplodocTocTree.createSection",
+        "title": "Создать раздел",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "diplodocTocTree.deleteSection",
+        "title": "Удалить раздел",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "diplodocTocTree.renameSection",
+        "title": "Переименовать раздел",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "diplodocTocTree.moveSection",
+        "title": "Переместить раздел",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "diplodocTocTree.copyLink",
+        "title": "Копировать ссылку",
+        "icon": "$(link)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "diplodocTocTree.showAsList",
+          "when": "view == diplodocTocTree && diplodocTocTree.viewMode != list",
+          "group": "navigation@1"
+        },
+        {
+          "command": "diplodocTocTree.showAsTree",
+          "when": "view == diplodocTocTree && diplodocTocTree.viewMode == list",
+          "group": "navigation@1"
+        },
+        {
+          "command": "diplodocTocTree.refresh",
+          "when": "view == diplodocTocTree",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "diplodocTocTree.createSection",
+          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection/",
+          "group": "inline"
+        },
+        {
+          "command": "diplodocTocTree.deleteSection",
+          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "group": "inline"
+        },
+        {
+          "command": "diplodocTocTree.refreshNode",
+          "when": "view == diplodocTocTree",
+          "group": "inline"
+        },
+        {
+          "command": "diplodocTocTree.createSection",
+          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection/",
+          "group": "1_section@1"
+        },
+        {
+          "command": "diplodocTocTree.renameSection",
+          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "group": "1_section@2"
+        },
+        {
+          "command": "diplodocTocTree.moveSection",
+          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "group": "1_section@3"
+        },
+        {
+          "command": "diplodocTocTree.deleteSection",
+          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "group": "1_section@4"
+        },
+        {
+          "command": "diplodocTocTree.copyLink",
+          "when": "view == diplodocTocTree",
+          "group": "2_link@1"
+        },
+        {
+          "command": "diplodocTocTree.refreshNode",
+          "when": "view == diplodocTocTree",
+          "group": "9_refresh@1"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  },
+  "extensionDependencies": [
+    "paulyestchick.diplodochelper"
+  ]
+}
