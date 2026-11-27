@@ -229,9 +229,9 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
     } else if (element.data.editorOpenPath && !element.data.editorOpenMissing) {
       item.iconPath = new vscode.ThemeIcon('symbol-file');
     } else if (hasTocChildren) {
-      // item.iconPath = new vscode.ThemeIcon('folder');
+      item.iconPath = new vscode.ThemeIcon('folder');
     } else {
-      // item.iconPath = new vscode.ThemeIcon('markdown');
+      item.iconPath = new vscode.ThemeIcon('markdown');
     }
 
     const openTarget =
