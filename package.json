@@ -1,17 +1,22 @@
 {
   "name": "diplodochelpermanager",
-  "displayName": "Diplodochelper Manager",
+  "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "publisher": "paulyestchick",
+  "repository": {
+    "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
   ],
+  "license": "MIT",
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onView:diplodochelpermanager"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -86,11 +91,11 @@
       },
       {
         "command": "diplodochelpermanager.moveContent",
-        "title": "Перенести контент"
+        "title": "Перенести выделенный фрагмент"
       },
       {
         "command": "diplodochelpermanager.duplicateContent",
-        "title": "Дублировать контент"
+        "title": "Копировать выделенный фрагмент"
       },
       {
         "command": "diplodochelpermanager.pasteImageFromClipboard",
@@ -575,7 +580,7 @@
     "package": "node scripts/package.js",
     "release:patch": "node scripts/bump-version.js && npm run build",
     "release:minor": "node scripts/bump-minor.js && npm run build",
-    "build": "npm run check && npm run package",
+    "build": "npm i && npm run check && npm run package",
     "check": "npm run generate-contrib && npm run validate && npm run test",
     "generate-contrib": "echo ''",
     "lint": "echo 'Lint'",
@@ -583,8 +588,8 @@
     "test": "echo 'jest'",
     "vscode:prepublish": "npm run compile",
     "validate": "npm run lint && npm run type-check",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "compile": "esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=out/extension.js"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
@@ -594,9 +599,10 @@
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.85.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.3.0"
   },
-  "extensionDependencies": [
+  "extensionPack": [
     "paulyestchick.diplodochelper"
   ]
 }
