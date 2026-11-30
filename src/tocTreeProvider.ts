@@ -69,7 +69,7 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       return;
     }
     this._viewMode = mode;
-    vscode.commands.executeCommand('setContext', 'diplodocTocTree.viewMode', mode);
+    vscode.commands.executeCommand('setContext', 'diplodochelpermanager.viewMode', mode);
     this._onDidChangeTreeData.fire();
   }
 
@@ -155,7 +155,7 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       item.tooltip = element.fullPath;
       if (!element.isDirectory) {
         item.command = {
-          command: 'diplodocTocTree.openFile',
+          command: 'diplodochelpermanager.openFile',
           title: 'Открыть',
           arguments: [element.fullPath],
         };
@@ -238,7 +238,7 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       element.data.filePath || element.data.primaryFilePath;
     if (openTarget) {
       item.command = {
-        command: 'diplodocTocTree.openFile',
+        command: 'diplodochelpermanager.openFile',
         title: 'Открыть',
         arguments: [openTarget],
       };

@@ -1,9 +1,9 @@
 {
-  "name": "diplodoc-toc-tree",
-  "displayName": "Diplodoc TOC Tree",
+  "name": "diplodochelpermanager",
+  "displayName": "Diplodochelper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "0.4.0",
-  "publisher": "local",
+  "version": "1.1.2",
+  "publisher": "paulyestchick",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -18,161 +18,581 @@
     "views": {
       "explorer": [
         {
-          "id": "diplodocTocTree",
-          "name": "Документация (TOC)",
+          "id": "diplodochelpermanager",
+          "name": "Документация (Содержание)",
           "icon": "media/dep.svg"
         }
       ]
     },
     "commands": [
       {
-        "command": "diplodocTocTree.refresh",
+        "command": "diplodochelpermanager.refresh",
         "title": "Обновить",
         "icon": "$(refresh)"
       },
       {
-        "command": "diplodocTocTree.showAsList",
-        "title": "Показать списком",
-        "icon": "$(list-unordered)"
-      },
-      {
-        "command": "diplodocTocTree.showAsTree",
-        "title": "Показать деревом",
-        "icon": "$(list-tree)"
-      },
-      {
-        "command": "diplodocTocTree.refreshNode",
+        "command": "diplodochelpermanager.refreshNode",
         "title": "Обновить ноду",
         "icon": "$(refresh)"
       },
       {
-        "command": "diplodocTocTree.openFile",
+        "command": "diplodochelpermanager.showAsList",
+        "title": "Показать списком",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "diplodochelpermanager.showAsTree",
+        "title": "Показать деревом",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "diplodochelpermanager.openFile",
         "title": "Открыть файл"
       },
       {
-        "command": "diplodocTocTree.createSection",
-        "title": "Создать раздел",
-        "icon": "$(new-folder)"
-      },
-      {
-        "command": "diplodocTocTree.deleteSection",
-        "title": "Удалить раздел",
-        "icon": "$(trash)"
-      },
-      {
-        "command": "diplodocTocTree.renameSection",
-        "title": "Переименовать раздел",
-        "icon": "$(edit)"
-      },
-      {
-        "command": "diplodocTocTree.moveSection",
-        "title": "Переместить раздел",
-        "icon": "$(arrow-right)"
-      },
-      {
-        "command": "diplodocTocTree.copyLink",
-        "title": "Копировать ссылку",
-        "icon": "$(link)"
-      },
-      {
-        "command": "diplodocTocTree.showAssets",
+        "command": "diplodochelpermanager.showAssets",
         "title": "Показать картинки",
         "icon": "$(file-media)"
       },
       {
-        "command": "diplodocTocTree.hideAssets",
+        "command": "diplodochelpermanager.hideAssets",
         "title": "✓ Спрятать картинки",
         "icon": "$(file-media)"
+      },
+      {
+        "command": "diplodochelpermanager.createSection",
+        "title": "Создать раздел",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "diplodochelpermanager.deleteSection",
+        "title": "Удалить раздел",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "diplodochelpermanager.renameSection",
+        "title": "Переименовать раздел",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "diplodochelpermanager.moveSection",
+        "title": "Переместить раздел",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "diplodochelpermanager.copyLink",
+        "title": "Копировать ссылку",
+        "icon": "$(link)"
+      },
+      {
+        "command": "diplodochelpermanager.moveContent",
+        "title": "Перенести контент"
+      },
+      {
+        "command": "diplodochelpermanager.duplicateContent",
+        "title": "Дублировать контент"
+      },
+      {
+        "command": "diplodochelpermanager.pasteImageFromClipboard",
+        "title": "Вставить рисунок из буфера обмена"
+      },
+      {
+        "command": "diplodochelpermanager.pasteImageFromList",
+        "title": "Вставить ссылку на рисунок из списка"
+      },
+      {
+        "command": "diplodochelpermanager.pasteLink",
+        "title": "Вставить ссылку на документ из буфера обмена"
+      },
+      {
+        "command": "diplodochelpermanager.abbrAdd",
+        "title": "Сокращение: Вставить из списка / Создать"
+      },
+      {
+        "command": "diplodochelpermanager.termAdd",
+        "title": "Термин: Вставить из списка / Создать"
+      },
+      {
+        "command": "diplodochelpermanager.gostInsert",
+        "title": "ГОСТ: Вставить из списка / Создать"
+      },
+      {
+        "command": "diplodochelpermanager.footnoteInsert",
+        "title": "Сноска: добавить"
+      },
+      {
+        "command": "diplodochelpermanager.anchorInsert",
+        "title": "Якорь: добавить"
+      },
+      {
+        "command": "diplodochelpermanager.yamlFormat",
+        "title": "Форматирование YAML"
+      },
+      {
+        "command": "diplodochelpermanager.contextUpdate",
+        "title": "Обновить контекст"
+      },
+      {
+        "command": "diplodochelpermanager.contextDelete",
+        "title": "Удалить контекст"
+      },
+      {
+        "command": "diplodochelpermanager.generateContexts",
+        "title": "Сгенерировать контексты"
+      },
+      {
+        "command": "diplodochelpermanager.helptagUpdate",
+        "title": "Обновить helptag"
+      },
+      {
+        "command": "diplodochelpermanager.helptagDelete",
+        "title": "Удалить helptag"
+      },
+      {
+        "command": "diplodochelpermanager.generateHelpMaps",
+        "title": "Сгенерировать Help Map"
+      },
+      {
+        "command": "diplodochelpermanager.linterLinks",
+        "title": "Проверить ссылки"
+      },
+      {
+        "command": "diplodochelpermanager.wipeEmptyDirectories",
+        "title": "Очистить пустые папки"
+      },
+      {
+        "command": "diplodochelpermanager.reindexDirectories",
+        "title": "Переиндексировать разделы"
+      },
+      {
+        "command": "diplodochelpermanager.reindexFigures",
+        "title": "Переиндексировать рисунки"
+      },
+      {
+        "command": "diplodochelpermanager.reindexFootnotes",
+        "title": "Переиндексировать сноски"
+      },
+      {
+        "command": "diplodochelpermanager.generateAbbrs",
+        "title": "Сгенерировать сокращения"
+      },
+      {
+        "command": "diplodochelpermanager.linterAbbrs",
+        "title": "Проверить сокращения"
+      },
+      {
+        "command": "diplodochelpermanager.generateTerms",
+        "title": "Сгенерировать термины"
+      },
+      {
+        "command": "diplodochelpermanager.linterTerms",
+        "title": "Проверить термины"
+      },
+      {
+        "command": "diplodochelpermanager.generateBreadcrumbs",
+        "title": "Сгенерировать хлебные крошки"
+      },
+      {
+        "command": "diplodochelpermanager.generateContextmap",
+        "title": "Сгенерировать contextmap"
+      },
+      {
+        "command": "diplodochelpermanager.installScripts",
+        "title": "Установить скрипты"
+      },
+      {
+        "command": "diplodochelpermanager.settings",
+        "title": "Настройки Diplodoc Helper"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "diplodochelpermanager.explorer.menu",
+        "label": "Diplodoc Helper"
+      },
+      {
+        "id": "diplodochelpermanager.editor.menu",
+        "label": "Diplodoc Helper"
+      },
+      {
+        "id": "diplodochelpermanager.context.menu",
+        "label": "Контексты"
+      },
+      {
+        "id": "diplodochelpermanager.helptag.menu",
+        "label": "Helptags"
+      },
+      {
+        "id": "diplodochelpermanager.lint.menu",
+        "label": "Линтеры"
+      },
+      {
+        "id": "diplodochelpermanager.reindexier.menu",
+        "label": "Переиндексация"
+      },
+      {
+        "id": "diplodochelpermanager.abbrs.menu",
+        "label": "Сокращения"
+      },
+      {
+        "id": "diplodochelpermanager.terms.menu",
+        "label": "Термины"
+      },
+      {
+        "id": "diplodochelpermanager.other.menu",
+        "label": "Прочее"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "diplodocTocTree.showAsList",
-          "when": "view == diplodocTocTree && diplodocTocTree.viewMode != list",
+          "command": "diplodochelpermanager.showAsList",
+          "when": "view == diplodochelpermanager && diplodochelpermanager.viewMode != list",
           "group": "navigation@1"
         },
         {
-          "command": "diplodocTocTree.showAsTree",
-          "when": "view == diplodocTocTree && diplodocTocTree.viewMode == list",
+          "command": "diplodochelpermanager.showAsTree",
+          "when": "view == diplodochelpermanager && diplodochelpermanager.viewMode == list",
           "group": "navigation@1"
         },
         {
-          "command": "diplodocTocTree.refresh",
-          "when": "view == diplodocTocTree",
+          "command": "diplodochelpermanager.refresh",
+          "when": "view == diplodochelpermanager",
           "group": "navigation@2"
         }
       ],
       "view/item/context": [
         {
-          "command": "diplodocTocTree.createSection",
-          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection/",
+          "command": "diplodochelpermanager.createSection",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
           "group": "inline"
         },
         {
-          "command": "diplodocTocTree.deleteSection",
-          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "command": "diplodochelpermanager.deleteSection",
+          "when": "view == diplodochelpermanager && viewItem =~ /tocSection|tocArticle/",
           "group": "inline"
         },
         {
-          "command": "diplodocTocTree.refreshNode",
-          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection|tocArticle/",
+          "command": "diplodochelpermanager.refreshNode",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection|tocArticle/",
           "group": "inline"
         },
         {
-          "command": "diplodocTocTree.createSection",
-          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection/",
+          "command": "diplodochelpermanager.createSection",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
           "group": "1_section@1"
         },
         {
-          "command": "diplodocTocTree.renameSection",
-          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "command": "diplodochelpermanager.renameSection",
+          "when": "view == diplodochelpermanager && viewItem =~ /tocSection|tocArticle/",
           "group": "1_section@2"
         },
         {
-          "command": "diplodocTocTree.moveSection",
-          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "command": "diplodochelpermanager.moveSection",
+          "when": "view == diplodochelpermanager && viewItem =~ /tocSection|tocArticle/",
           "group": "1_section@3"
         },
         {
-          "command": "diplodocTocTree.deleteSection",
-          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle/",
+          "command": "diplodochelpermanager.deleteSection",
+          "when": "view == diplodochelpermanager && viewItem =~ /tocSection|tocArticle/",
           "group": "1_section@4"
         },
         {
-          "command": "diplodocTocTree.copyLink",
-          "when": "view == diplodocTocTree && viewItem =~ /tocSection|tocArticle|langRoot/",
+          "command": "diplodochelpermanager.copyLink",
+          "when": "view == diplodochelpermanager && viewItem =~ /tocSection|tocArticle|langRoot/",
           "group": "3_link@1"
         },
         {
-          "command": "diplodocTocTree.refreshNode",
-          "when": "view == diplodocTocTree && viewItem =~ /langRoot|tocSection|tocArticle/",
+          "command": "diplodochelpermanager.refreshNode",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection|tocArticle/",
           "group": "9_refresh@1"
         },
         {
-          "command": "diplodocTocTree.showAssets",
-          "when": "view == diplodocTocTree && viewItem =~ /assetsOff/",
+          "command": "diplodochelpermanager.showAssets",
+          "when": "view == diplodochelpermanager && viewItem =~ /assetsOff/",
           "group": "2_assets@1"
         },
         {
-          "command": "diplodocTocTree.hideAssets",
-          "when": "view == diplodocTocTree && viewItem =~ /assetsOn/",
+          "command": "diplodochelpermanager.hideAssets",
+          "when": "view == diplodochelpermanager && viewItem =~ /assetsOn/",
           "group": "2_assets@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.context.menu",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
+          "group": "b2_other@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.helptag.menu",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
+          "group": "b2_other@2"
+        },
+        {
+          "submenu": "diplodochelpermanager.lint.menu",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
+          "group": "c2_lint@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.other.menu",
+          "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
+          "group": "z2_other@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "diplodochelpermanager.explorer.menu",
+          "group": "9.diplodoc.menu@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "submenu": "diplodochelpermanager.editor.menu",
+          "when": "editorTextFocus && !editorReadonly",
+          "group": "9.diplodoc.menu@1"
+        }
+      ],
+      "diplodochelpermanager.explorer.menu": [
+        {
+          "command": "diplodochelpermanager.createSection",
+          "when": "explorerResourceIsFolder",
+          "group": "1.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.deleteSection",
+          "when": "explorerResourceIsFolder || resourceExtname == .md || resourceExtname == .png || resourceExtname == .jpg || resourceExtname == .svg",
+          "group": "1.diplodoc.section@2"
+        },
+        {
+          "command": "diplodochelpermanager.renameSection",
+          "when": "explorerResourceIsFolder",
+          "group": "1.diplodoc.section@3"
+        },
+        {
+          "command": "diplodochelpermanager.moveSection",
+          "when": "explorerResourceIsFolder",
+          "group": "1.diplodoc.section@4"
+        },
+        {
+          "command": "diplodochelpermanager.copyLink",
+          "when": "explorerResourceIsFolder || resourceExtname == .md || resourceExtname == .png || resourceExtname == .jpg || resourceExtname == .svg",
+          "group": "a1.diplodoc.section@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.context.menu",
+          "when": "explorerResourceIsFolder",
+          "group": "b2.diplodoc.other@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.helptag.menu",
+          "when": "explorerResourceIsFolder",
+          "group": "b2.diplodoc.other@2"
+        },
+        {
+          "submenu": "diplodochelpermanager.lint.menu",
+          "when": "explorerResourceIsFolder",
+          "group": "c2.diplodoc.lint@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.other.menu",
+          "when": "explorerResourceIsFolder",
+          "group": "z2.diplodoc.other@1"
+        }
+      ],
+      "diplodochelpermanager.editor.menu": [
+        {
+          "command": "diplodochelpermanager.moveContent",
+          "when": "editorTextFocus && editorHasSelection && resourceExtname == .md",
+          "group": "7.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.duplicateContent",
+          "when": "editorTextFocus && editorHasSelection && resourceExtname == .md",
+          "group": "7.diplodoc.section@2"
+        },
+        {
+          "command": "diplodochelpermanager.pasteImageFromClipboard",
+          "when": "editorTextFocus && resourceExtname == .md",
+          "group": "8.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.pasteImageFromList",
+          "when": "editorTextFocus && resourceExtname == .md",
+          "group": "8.diplodoc.section@2"
+        },
+        {
+          "command": "diplodochelpermanager.pasteLink",
+          "when": "editorTextFocus && !editorReadonly && (diplodoc-helper:canPasteMarkdownLink || resourceFilename =~ /^(gosts|abbreviations)\\.yaml$/)",
+          "group": "8.diplodoc.section@3"
+        },
+        {
+          "command": "diplodochelpermanager.abbrAdd",
+          "when": "editorLangId == yaml || editorLangId == markdown",
+          "group": "a8.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.termAdd",
+          "when": "editorLangId == yaml || editorLangId == markdown",
+          "group": "a8.diplodoc.section@2"
+        },
+        {
+          "command": "diplodochelpermanager.gostInsert",
+          "when": "editorLangId == yaml || editorLangId == markdown",
+          "group": "a8.diplodoc.section@3"
+        },
+        {
+          "command": "diplodochelpermanager.footnoteInsert",
+          "when": "(editorLangId == yaml || editorLangId == markdown) && editorHasSelection",
+          "group": "a8.diplodoc.section@4"
+        },
+        {
+          "command": "diplodochelpermanager.anchorInsert",
+          "when": "(editorLangId == yaml || editorLangId == markdown) && editorHasSelection",
+          "group": "a8.diplodoc.section@5"
+        },
+        {
+          "command": "diplodochelpermanager.yamlFormat",
+          "when": "editorLangId == yaml && editorHasSelection",
+          "group": "b8.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.settings",
+          "when": "editorLangId == markdown",
+          "group": "z99.diplodoc.section@5"
+        }
+      ],
+      "diplodochelpermanager.context.menu": [
+        {
+          "command": "diplodochelpermanager.contextUpdate",
+          "when": "explorerResourceIsFolder",
+          "group": "3.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.contextDelete",
+          "when": "explorerResourceIsFolder",
+          "group": "3.diplodoc.section@2"
+        },
+        {
+          "command": "diplodochelpermanager.generateContexts",
+          "when": "explorerResourceIsFolder",
+          "group": "z3.diplodoc.generators@3"
+        }
+      ],
+      "diplodochelpermanager.helptag.menu": [
+        {
+          "command": "diplodochelpermanager.helptagUpdate",
+          "when": "explorerResourceIsFolder",
+          "group": "4.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.helptagDelete",
+          "when": "explorerResourceIsFolder",
+          "group": "4.diplodoc.section@2"
+        },
+        {
+          "command": "diplodochelpermanager.generateHelpMaps",
+          "when": "explorerResourceIsFolder",
+          "group": "z4.diplodoc.generators@3"
+        }
+      ],
+      "diplodochelpermanager.lint.menu": [
+        {
+          "command": "diplodochelpermanager.linterLinks",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.wipeEmptyDirectories",
+          "when": "explorerResourceIsFolder",
+          "group": "z5.diplodoc.files@1"
+        }
+      ],
+      "diplodochelpermanager.reindexier.menu": [
+        {
+          "command": "diplodochelpermanager.reindexDirectories",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.reindexFigures",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@2"
+        },
+        {
+          "command": "diplodochelpermanager.reindexFootnotes",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@3"
+        }
+      ],
+      "diplodochelpermanager.abbrs.menu": [
+        {
+          "command": "diplodochelpermanager.generateAbbrs",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.linterAbbrs",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@2"
+        }
+      ],
+      "diplodochelpermanager.terms.menu": [
+        {
+          "command": "diplodochelpermanager.generateTerms",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.linterTerms",
+          "when": "explorerResourceIsFolder",
+          "group": "5.diplodoc.generators@2"
+        }
+      ],
+      "diplodochelpermanager.other.menu": [
+        {
+          "submenu": "diplodochelpermanager.reindexier.menu",
+          "when": "explorerResourceIsFolder",
+          "group": "2.diplodoc.other@1"
+        },
+        {
+          "command": "diplodochelpermanager.generateBreadcrumbs",
+          "when": "explorerResourceIsFolder",
+          "group": "a10.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.generateContextmap",
+          "when": "explorerResourceIsFolder",
+          "group": "a10.diplodoc.generators@2"
+        },
+        {
+          "command": "diplodochelpermanager.installScripts",
+          "when": "explorerResourceIsFolder",
+          "group": "z5.diplodoc.generators@1"
         }
       ]
     }
   },
   "scripts": {
+    "package": "node scripts/package.js",
+    "release:patch": "node scripts/bump-version.js && npm run build",
+    "release:minor": "node scripts/bump-minor.js && npm run build",
+    "build": "npm run check && npm run package",
+    "check": "npm run generate-contrib && npm run validate && npm run test",
+    "generate-contrib": "echo ''",
+    "lint": "echo 'Lint'",
+    "type-check": "tsc --noEmit",
+    "test": "echo 'jest'",
     "vscode:prepublish": "npm run compile",
+    "validate": "npm run lint && npm run type-check",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./"
   },
   "dependencies": {
-    "js-yaml": "^4.1.0"
+    "js-yaml": "^4.1.0",
+    "yaml": "^2.9.0"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^20.11.0",
+    "@types/node": "^20.19.43",
     "@types/vscode": "^1.85.0",
     "typescript": "^5.3.0"
   },
