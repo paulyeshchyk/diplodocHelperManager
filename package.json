@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -135,7 +135,11 @@
       },
       {
         "command": "diplodochelpermanager.yamlFormat",
-        "title": "Форматирование YAML"
+        "title": "Форматирование текста (Ж/К/М)"
+      },
+      {
+        "command": "diplodochelpermanager.mdFormat",
+        "title": "Форматирование текста (Ж/К/М)"
       },
       {
         "command": "diplodochelpermanager.contextUpdate",
@@ -517,6 +521,11 @@
         {
           "command": "diplodochelpermanager.yamlFormat",
           "when": "editorLangId == yaml && editorHasSelection",
+          "group": "b8.diplodoc.section@1"
+        },
+        {
+          "command": "diplodochelpermanager.mdFormat",
+          "when": "editorLangId == markdown && editorHasSelection",
           "group": "b8.diplodoc.section@1"
         },
         {
