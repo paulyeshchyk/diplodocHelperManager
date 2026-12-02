@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -110,6 +110,10 @@
         "title": "Вставить ссылку на документ из буфера обмена"
       },
       {
+        "command": "diplodochelpermanager.handleTableSize",
+        "title": "Управление таблицей"
+      },
+      {
         "command": "diplodochelpermanager.abbrAdd",
         "title": "Сокращение: Вставить из списка / Создать"
       },
@@ -208,9 +212,21 @@
       {
         "command": "diplodochelpermanager.settings",
         "title": "Настройки Diplodoc Helper"
+      },
+      {
+        "command": "diplodochelpermanager.featureMap.openEditor",
+        "title": "editor"
+      },
+      {
+        "command": "diplodochelpermanager.featureMap.generate",
+        "title": "generator"
       }
     ],
     "submenus": [
+      {
+        "id": "diplodochelpermanager.featureMap",
+        "label": "featureMap"
+      },
       {
         "id": "diplodochelpermanager.explorer.menu",
         "label": "Diplodoc Helper"
@@ -356,6 +372,40 @@
           "group": "9.diplodoc.menu@1"
         }
       ],
+      "diplodochelpermanager.other.menu": [
+        {
+          "submenu": "diplodochelpermanager.reindexier.menu",
+          "when": "explorerResourceIsFolder",
+          "group": "2.diplodoc.other@1"
+        },
+        {
+          "command": "diplodochelpermanager.generateBreadcrumbs",
+          "when": "explorerResourceIsFolder",
+          "group": "a10.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.generateContextmap",
+          "when": "explorerResourceIsFolder",
+          "group": "a10.diplodoc.generators@2"
+        },
+        {
+          "command": "diplodochelpermanager.installScripts",
+          "when": "explorerResourceIsFolder",
+          "group": "z5.diplodoc.generators@1"
+        }
+      ],
+      "diplodochelpermanager.featureMap": [
+        {
+          "command": "diplodochelpermanager.featureMap.openEditor",
+          "when": "explorerResourceIsFolder",
+          "group": "a100.diplodoc.generators@1"
+        },
+        {
+          "command": "diplodochelpermanager.featureMap.generate",
+          "when": "explorerResourceIsFolder",
+          "group": "a100.diplodoc.generators@2"
+        }
+      ],
       "diplodochelpermanager.explorer.menu": [
         {
           "command": "diplodochelpermanager.createSection",
@@ -381,6 +431,11 @@
           "command": "diplodochelpermanager.copyLink",
           "when": "explorerResourceIsFolder || resourceExtname == .md || resourceExtname == .png || resourceExtname == .jpg || resourceExtname == .svg",
           "group": "a1.diplodoc.section@1"
+        },
+        {
+          "submenu": "diplodochelpermanager.featureMap",
+          "when": "explorerResourceIsFolder",
+          "group": "a2.diplodoc.other@0"
         },
         {
           "submenu": "diplodochelpermanager.context.menu",
@@ -428,6 +483,11 @@
           "command": "diplodochelpermanager.pasteLink",
           "when": "editorTextFocus && !editorReadonly && (diplodoc-helper:canPasteMarkdownLink || resourceFilename =~ /^(gosts|abbreviations)\\.yaml$/)",
           "group": "8.diplodoc.section@3"
+        },
+        {
+          "command": "diplodochelpermanager.handleTableSize",
+          "when": "editorTextFocus && !editorReadonly",
+          "group": "a11.diplodoc.section@1"
         },
         {
           "command": "diplodochelpermanager.abbrAdd",
@@ -551,28 +611,6 @@
           "when": "explorerResourceIsFolder",
           "group": "5.diplodoc.generators@2"
         }
-      ],
-      "diplodochelpermanager.other.menu": [
-        {
-          "submenu": "diplodochelpermanager.reindexier.menu",
-          "when": "explorerResourceIsFolder",
-          "group": "2.diplodoc.other@1"
-        },
-        {
-          "command": "diplodochelpermanager.generateBreadcrumbs",
-          "when": "explorerResourceIsFolder",
-          "group": "a10.diplodoc.generators@1"
-        },
-        {
-          "command": "diplodochelpermanager.generateContextmap",
-          "when": "explorerResourceIsFolder",
-          "group": "a10.diplodoc.generators@2"
-        },
-        {
-          "command": "diplodochelpermanager.installScripts",
-          "when": "explorerResourceIsFolder",
-          "group": "z5.diplodoc.generators@1"
-        }
       ]
     }
   },
@@ -603,6 +641,7 @@
     "typescript": "^5.3.0"
   },
   "extensionPack": [
-    "paulyestchick.diplodochelper"
+    "paulyestchick.diplodochelper",
+    "paulyestchick.feature-map-editor"
   ]
 }
