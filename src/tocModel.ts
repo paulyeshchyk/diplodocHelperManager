@@ -1,6 +1,200 @@
-import * as path from 'path';
 import * as fs from 'fs';
 import * as yaml from 'js-yaml';
+import * as path from 'path';
+
+export type FigureCaptionMap = Map<string, string>; // ключ: нормализованный путь или basename в нижнем регистре
+
+const FIGURE_CAPTION_RE =
+  /\{%\s*figureCaption\s*%\}([\s\S]*?)\{%\s*endfigureCaption\s*%\}/gi;
+const IMAGE_REF_RE = /!\[[^\]]*\]\(([^)\s]+)|<img[^>]+src=["']([^"']+)["']/gi;
+
+export function extractFigureCaptions(docsRoot: string): FigureCaptionMap {
+  const captions: FigureCaptionMap = new Map();
+  if (!docsRoot || !fs.existsSync(docsRoot)) {
+    return captions;
+  }
+
+  const walk = (dir: string) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name.startsWith('.') || ent.name === 'node_modules') continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        walk(full);
+      } else if (ent.isFile() && ent.name.toLowerCase().endsWith('.md')) {
+        collectCaptionsFromMarkdown(full, captions);
+      }
+    }
+  };
+
+  walk(docsRoot);
+  return captions;
+}
+
+export type AssetAliasMap = Map<string, string>;
+
+const FIGURE_BLOCK_RE = /<figure\b[^>]*>([\s\S]*?)<\/figure>/gi;
+const FIGCAPTION_RE = /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i;
+const MD_IMG_RE = /!\[[^\]]*\]\(([^)\s]+)\)/i;
+const HTML_IMG_RE = /<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i;
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&quot;/gi, '"')
+    .replace(/&laquo;/gi, '«')
+    .replace(/&raquo;/gi, '»')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&');
+}
+
+function stripHtmlTagsToAlias(rawHtml: string): string {
+  const withoutTags = rawHtml.replace(/<[^>]+>/g, '');
+  const decoded = decodeHtmlEntities(withoutTags);
+  return decoded.replace(/\s+/g, ' ').trim();
+}
+
+function normalizeAssetKey(filePath: string): string {
+  return path.normalize(filePath).toLowerCase();
+}
+
+function extractAliasesFromMarkdown(mdFilePath: string, out: AssetAliasMap): void {
+  let content: string;
+  try {
+    content = fs.readFileSync(mdFilePath, 'utf8');
+  } catch {
+    return;
+  }
+
+  const mdDir = path.dirname(mdFilePath);
+
+  for (const match of content.matchAll(FIGURE_BLOCK_RE)) {
+    const block = match[1] || '';
+    const capMatch = block.match(FIGCAPTION_RE);
+    if (!capMatch) {
+      continue;
+    }
+
+    const mdImg = block.match(MD_IMG_RE);
+    const htmlImg = block.match(HTML_IMG_RE);
+    const rawSrc = (mdImg?.[1] || htmlImg?.[1] || '')
+      .split('#')[0]
+      .split('?')[0]
+      .trim();
+
+    if (!rawSrc || /^(https?:\/\/|data:)/i.test(rawSrc)) {
+      continue;
+    }
+
+    const alias = stripHtmlTagsToAlias(capMatch[1] || '');
+    if (!alias) {
+      continue;
+    }
+
+    const absAssetPath = normalizeAssetKey(path.resolve(mdDir, rawSrc));
+    // Записываем по полному пути (основной ключ) и по имени файла (резервный ключ)
+    if (!out.has(absAssetPath)) {
+      out.set(absAssetPath, alias);
+    }
+    const baseKey = path.basename(absAssetPath).toLowerCase();
+    if (!out.has(baseKey)) {
+      out.set(baseKey, alias);
+    }
+  }
+}
+
+export function collectProjectAssetAliases(docsRoot: string): AssetAliasMap {
+  const aliases: AssetAliasMap = new Map();
+  if (!docsRoot || !fs.existsSync(docsRoot)) {
+    return aliases;
+  }
+
+  const walk = (dir: string) => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const ent of entries) {
+      if (ent.name.startsWith('.') || ent.name === 'node_modules') {
+        continue;
+      }
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        walk(full);
+      } else if (ent.isFile() && ent.name.toLowerCase().endsWith('.md')) {
+        extractAliasesFromMarkdown(full, aliases);
+      }
+    }
+  };
+
+  walk(docsRoot);
+  return aliases;
+}
+
+/** Поиск псевдонима для конкретного файла ассета */
+export function resolveAssetAlias(
+  aliases: AssetAliasMap | undefined,
+  assetFullPath: string,
+  assetName: string
+): string | undefined {
+  if (!aliases || aliases.size === 0) {
+    return undefined;
+  }
+  return (
+    aliases.get(normalizeAssetKey(assetFullPath)) ??
+    aliases.get(assetName.toLowerCase())
+  );
+}
+
+function collectCaptionsFromMarkdown(mdPath: string, out: FigureCaptionMap): void {
+  let content: string;
+  try {
+    content = fs.readFileSync(mdPath, 'utf8');
+  } catch {
+    return;
+  }
+
+  const mdDir = path.dirname(mdPath);
+  // Ищем блоки figureCaption и ближайшие ссылки на медиафайлы рядом с ними
+  const captionMatches = [...content.matchAll(FIGURE_CAPTION_RE)];
+  if (captionMatches.length === 0) return;
+
+  const imgMatches = [...content.matchAll(IMAGE_REF_RE)];
+
+  for (const capMatch of captionMatches) {
+    const rawCaption = (capMatch[1] || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!rawCaption) continue;
+
+    const capIndex = capMatch.index ?? 0;
+
+    // Ищем ближайшую картинку в пределах 600 символов до или после figureCaption
+    let bestSrc: string | undefined;
+    let bestDist = 600;
+    for (const img of imgMatches) {
+      const src = (img[1] || img[2] || '').split('#')[0].split('?')[0].trim();
+      if (!src || /^https?:\/\//i.test(src)) continue;
+      const imgIndex = img.index ?? 0;
+      const dist = Math.abs(imgIndex - capIndex);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestSrc = src;
+      }
+    }
+
+    if (bestSrc) {
+      const resolvedAbs = path.normalize(path.resolve(mdDir, bestSrc)).toLowerCase();
+      out.set(resolvedAbs, rawCaption);
+      out.set(path.basename(bestSrc).toLowerCase(), rawCaption);
+    }
+  }
+}
 
 /**
  * Editor-only метаданные пункта toc (Diplodoc их игнорирует).
@@ -50,6 +244,8 @@ export interface ProjectRoots {
   yfmPath: string;
   languages: string[];
   roots: LangRoot[];
+  figureCaptions?: FigureCaptionMap;
+  assetAliases?: AssetAliasMap;
 }
 
 const EXCLUDED_ASSET_NAMES = new Set(['toc.yaml', 'index.yaml', 'index.md']);
@@ -331,7 +527,9 @@ export function buildProjectModel(workspaceRoot: string): ProjectRoots | undefin
   if (roots.length === 0) {
     return undefined;
   }
-  return { docsRoot, yfmPath, languages, roots };
+
+  const assetAliases = collectProjectAssetAliases(docsRoot);
+  return { docsRoot, yfmPath, languages, roots, assetAliases };
 }
 
 /**

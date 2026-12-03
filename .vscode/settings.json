@@ -10,5 +10,6 @@
     "node_modules": true,
     "**/.vscodeignore": true,
     "**/package-lock.json": true
-  }
+  },
+  "featureMap.docsProjectRoot": "d:\\projects\\private\\diplodocHelper\\docs\\docs"
 }

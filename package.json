@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.4.0",
+  "version": "1.4.5",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -30,6 +30,19 @@
       ]
     },
     "commands": [
+      {
+        "command": "diplodochelpermanager.toggleAssetLabelMode",
+        "title": "Ассеты: переключить имя / псевдоним",
+        "icon": "$(symbol-key)"
+      },
+      {
+        "command": "diplodochelpermanager.toggleAssetLabelMode.toName",
+        "title": "✓ Псевдоним (figureCaption) — показать имя файла"
+      },
+      {
+        "command": "diplodochelpermanager.toggleAssetLabelMode.toAlias",
+        "title": "Имя файла — показать псевдоним (figureCaption)"
+      },
       {
         "command": "diplodochelpermanager.refresh",
         "title": "Обновить",
@@ -224,6 +237,14 @@
       {
         "command": "diplodochelpermanager.featureMap.generate",
         "title": "generator"
+      },
+      {
+        "command": "diplodochelpermanager.note.add",
+        "title": "Заметки: Добавить"
+      },
+      {
+        "command": "diplodochelpermanager.revealInFileManager",
+        "title": "Показать в проводнике"
       }
     ],
     "submenus": [
@@ -287,6 +308,21 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "diplodochelpermanager.toggleAssetLabelMode.toName",
+          "when": "view == diplodochelpermanager && viewItem == fsFile && diplodochelpermanager.assetDisplayMode == 'alias'",
+          "group": "2_assets@2"
+        },
+        {
+          "command": "diplodochelpermanager.toggleAssetLabelMode.toAlias",
+          "when": "view == diplodochelpermanager && viewItem == fsFile && diplodochelpermanager.assetDisplayMode != 'alias'",
+          "group": "2_assets@2"
+        },
+        {
+          "command": "diplodochelpermanager.revealInFileManager",
+          "when": "view == diplodochelpermanager && viewItem == fsFile && isWindows",
+          "group": "2_assets@4"
+        },
         {
           "command": "diplodochelpermanager.createSection",
           "when": "view == diplodochelpermanager && viewItem =~ /langRoot|tocSection/",
@@ -509,14 +545,19 @@
           "group": "a8.diplodoc.section@3"
         },
         {
+          "command": "diplodochelpermanager.note.add",
+          "when": "!editorReadonly",
+          "group": "a8.diplodoc.section@4"
+        },
+        {
           "command": "diplodochelpermanager.footnoteInsert",
           "when": "(editorLangId == yaml || editorLangId == markdown) && editorHasSelection",
-          "group": "a8.diplodoc.section@4"
+          "group": "a8.diplodoc.section@5"
         },
         {
           "command": "diplodochelpermanager.anchorInsert",
           "when": "(editorLangId == yaml || editorLangId == markdown) && editorHasSelection",
-          "group": "a8.diplodoc.section@5"
+          "group": "a8.diplodoc.section@6"
         },
         {
           "command": "diplodochelpermanager.yamlFormat",

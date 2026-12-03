@@ -1,16 +1,52 @@
 // src/extension.ts
-import * as vscode from 'vscode';
 import * as fs from 'fs';
+import path from 'path';
+import * as vscode from 'vscode';
+import { HELPER_COMMANDS, HelperCommandSpec } from './helperCommands';
+import { findDocsRoot } from './tocModel';
 import {
+    FsElement,
     TocTreeProvider,
     TreeElement,
     getFolderPathFromElement,
 } from './tocTreeProvider';
-import { findDocsRoot } from './tocModel';
-import { HELPER_COMMANDS, HelperCommandSpec } from './helperCommands';
 
 let provider: TocTreeProvider | undefined;
 let treeView: vscode.TreeView<TreeElement> | undefined;
+
+const openLocalFileExternal = async (filePath: string): Promise<void> => {
+    const uri = vscode.Uri.file(filePath);
+    try {
+        const ok = await vscode.env.openExternal(uri);
+        if (ok) {
+            return;
+        }
+    } catch (err) {
+        console.warn('[diplodochelpermanager] openExternal failed:', filePath, err);
+    }
+
+    const { spawn } = await import('child_process');
+    if (process.platform === 'win32') {
+        const normalized = path.win32.normalize(filePath);
+        // Запускаем через explorer.exe или PowerShell Start-Process без cmd /c start кавычек
+        spawn(
+            'powershell.exe',
+            [
+                '-NoProfile',
+                '-NonInteractive',
+                '-WindowStyle',
+                'Hidden',
+                '-Command',
+                `Start-Process -FilePath ${JSON.stringify(normalized)}`,
+            ],
+            { detached: true, stdio: 'ignore', windowsHide: true }
+        ).unref();
+    } else if (process.platform === 'darwin') {
+        spawn('open', [filePath], { detached: true, stdio: 'ignore' }).unref();
+    } else {
+        spawn('xdg-open', [filePath], { detached: true, stdio: 'ignore' }).unref();
+    }
+};
 
 // ─── Универсальный делегатор ────────────────────────────────────────────────
 
@@ -88,7 +124,16 @@ export function activate(context: vscode.ExtensionContext) {
             : undefined;
 
     provider = new TocTreeProvider(workspaceRoot);
+
     vscode.commands.executeCommand('setContext', 'diplodochelpermanager.viewMode', 'tree');
+
+    vscode.commands.executeCommand('setContext', 'diplodochelpermanager.assetLabelMode', 'alias');
+
+    vscode.commands.executeCommand(
+        'setContext',
+        'diplodochelpermanager.assetDisplayMode',
+        provider.assetDisplayMode // изначально 'alias'
+    );
 
     treeView = vscode.window.createTreeView('diplodochelpermanager', {
         treeDataProvider: provider,
@@ -111,6 +156,20 @@ export function activate(context: vscode.ExtensionContext) {
             2500
         );
     };
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('diplodochelpermanager.toggleAssetLabelMode.toName', () => {
+            if (!provider) return;
+            provider.setAssetDisplayMode('name');
+            vscode.window.setStatusBarMessage('Ассеты: показано имя файла', 2500);
+        }),
+        vscode.commands.registerCommand('diplodochelpermanager.toggleAssetLabelMode.toAlias', () => {
+            if (!provider) return;
+            provider.setAssetDisplayMode('alias');
+            vscode.window.setStatusBarMessage('Ассеты: показан псевдоним (figureCaption)', 2500);
+        })
+    );
+
     context.subscriptions.push(
         vscode.commands.registerCommand('diplodochelpermanager.showAsList', () => applyMode('list'))
     );
@@ -167,6 +226,45 @@ export function activate(context: vscode.ExtensionContext) {
                 return;
             }
             await vscode.commands.executeCommand('vscode.open', uri);
+        })
+    );
+
+
+    const getTargetFsPath = (arg?: unknown): string | undefined => {
+        if (arg instanceof vscode.Uri) return arg.fsPath;
+        if (arg && typeof arg === 'object' && 'kind' in arg && (arg as TreeElement).kind === 'fs') {
+            return (arg as FsElement).fullPath;
+        }
+        return undefined;
+    };
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('diplodochelpermanager.revealInFileManager', async (arg?: unknown) => {
+            const targetPath = getTargetFsPath(arg);
+            if (!targetPath || !fs.existsSync(targetPath)) {
+                vscode.window.showWarningMessage('Путь не найден.');
+                return;
+            }
+            const { spawn } = await import('child_process');
+            if (process.platform === 'win32') {
+                spawn('explorer.exe', ['/select,', path.win32.normalize(targetPath)], {
+                    detached: true,
+                    stdio: 'ignore',
+                }).unref();
+            } else if (process.platform === 'darwin') {
+                spawn('open', ['-R', targetPath], {
+                    detached: true,
+                    stdio: 'ignore',
+                }).unref();
+            } else {
+                const dirToOpen = fs.statSync(targetPath).isDirectory()
+                    ? targetPath
+                    : path.dirname(targetPath);
+                spawn('xdg-open', [dirToOpen], {
+                    detached: true,
+                    stdio: 'ignore',
+                }).unref();
+            }
         })
     );
 

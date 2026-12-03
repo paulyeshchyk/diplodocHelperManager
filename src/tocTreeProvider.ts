@@ -6,12 +6,16 @@ import {
   listDirAssets,
   listSectionAssets,
   ProjectRoots,
+  resolveAssetAlias,
   TocNodeData,
 } from './tocModel';
 
 export type ViewMode = 'tree' | 'list';
 
 export type TreeElement = LangRootElement | TocElement | FsElement;
+
+
+export type AssetDisplayMode = 'alias' | 'name';
 
 export class LangRootElement {
   readonly kind = 'lang' as const;
@@ -44,6 +48,8 @@ export class FsElement {
   ) { }
 }
 
+export type AssetLabelMode = 'alias' | 'name';
+
 export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
   private _onDidChangeTreeData = new vscode.EventEmitter<
     TreeElement | TreeElement[] | undefined | null | void
@@ -53,11 +59,58 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
   private model: ProjectRoots | undefined;
   private _viewMode: ViewMode = 'tree';
 
+  private sortAssetsForDisplay(elements: FsElement[]): FsElement[] {
+    if (this._assetDisplayMode !== 'alias') {
+      return elements;
+    }
+
+    const getSortKey = (el: FsElement): string => {
+      if (el.isDirectory) {
+        return el.name;
+      }
+      const alias = resolveAssetAlias(this.model?.assetAliases, el.fullPath, el.name);
+      return alias ?? el.name;
+    };
+
+    return [...elements].sort((a, b) => {
+      if (a.isDirectory !== b.isDirectory) {
+        return a.isDirectory ? -1 : 1;
+      }
+      return getSortKey(a).localeCompare(getSortKey(b), 'ru', { sensitivity: 'base' });
+    });
+  }
+
+
   /** folderPath секций, у которых включён показ артефактов */
   private assetsExpanded = new Set<string>();
 
   constructor(private workspaceRoot: string | undefined) {
     this.reload();
+  }
+
+  private _assetDisplayMode: AssetDisplayMode = 'alias';
+
+  get assetDisplayMode(): AssetDisplayMode {
+    return this._assetDisplayMode;
+  }
+
+  setAssetDisplayMode(mode: AssetDisplayMode): void {
+    if (this._assetDisplayMode === mode) {
+      return;
+    }
+    this._assetDisplayMode = mode;
+    vscode.commands.executeCommand(
+      'setContext',
+      'diplodochelpermanager.assetDisplayMode',
+      mode
+    );
+    this._onDidChangeTreeData.fire(undefined);
+  }
+
+  toggleAssetDisplayMode(): AssetDisplayMode {
+    const next: AssetDisplayMode = this._assetDisplayMode === 'alias' ? 'name' : 'alias';
+    this.setAssetDisplayMode(next);
+    return next;
   }
 
   get viewMode(): ViewMode {
@@ -138,21 +191,36 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
     }
 
     if (element.kind === 'fs') {
+      const alias =
+        !element.isDirectory && this._assetDisplayMode === 'alias'
+          ? resolveAssetAlias(this.model?.assetAliases, element.fullPath, element.name)
+          : undefined;
+
+      const displayName = alias ?? element.name;
       const label =
         this._viewMode === 'list'
-          ? formatListLabel(element.name, element.depth)
-          : element.name;
+          ? formatListLabel(displayName, element.depth)
+          : displayName;
+
       const collapsible = element.isDirectory
         ? this._viewMode === 'list'
           ? vscode.TreeItemCollapsibleState.None
           : vscode.TreeItemCollapsibleState.Collapsed
         : vscode.TreeItemCollapsibleState.None;
+
       const item = new vscode.TreeItem(label, collapsible);
       item.contextValue = element.isDirectory ? 'fsFolder' : 'fsFile';
       item.iconPath = element.isDirectory
         ? new vscode.ThemeIcon('file-directory')
         : new vscode.ThemeIcon('file');
-      item.tooltip = element.fullPath;
+
+      if (alias) {
+        item.description = element.name;
+        item.tooltip = `${alias}\nФайл: ${element.name}\nПуть: ${element.fullPath}`;
+      } else {
+        item.tooltip = element.fullPath;
+      }
+
       if (!element.isDirectory) {
         item.command = {
           command: 'diplodochelpermanager.openFile',
@@ -281,9 +349,10 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
       if (!element.isDirectory) {
         return [];
       }
-      return listDirAssets(element.fullPath).map(
+      const l = listDirAssets(element.fullPath).map(
         (a) => new FsElement(a.name, a.fullPath, a.isDirectory, element.depth + 1)
       );
+      return this.sortAssetsForDisplay(l);
     }
 
     // toc element
@@ -296,9 +365,10 @@ export class TocTreeProvider implements vscode.TreeDataProvider<TreeElement> {
           .map((p) => path.normalize(p))
       );
       const assets = listSectionAssets(element.data.folderPath, childFolders);
-      return assets.map(
+      const l = assets.map(
         (a) => new FsElement(a.name, a.fullPath, a.isDirectory, element.depth + 1)
       );
+      return this.sortAssetsForDisplay(l);
     }
 
     return element.data.children.map(
