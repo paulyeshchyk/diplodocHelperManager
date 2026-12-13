@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.4.5",
+  "version": "1.5.5",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -193,6 +193,14 @@
       {
         "command": "diplodochelpermanager.fixSectionIndex",
         "title": "Исправить sectionIndex"
+      },
+      {
+        "command": "diplodochelpermanager.fix.yaml",
+        "title": "Исправить yaml"
+      },
+      {
+        "command": "diplodochelpermanager.linter.yaml",
+        "title": "Проверить yaml"
       },
       {
         "command": "diplodochelpermanager.reindexDirectories",
@@ -634,6 +642,16 @@
           "group": "2.diplodoc.linter@2"
         },
         {
+          "command": "diplodochelpermanager.fix.yaml",
+          "when": "explorerResourceIsFolder",
+          "group": "2.diplodoc.linter@3"
+        },
+        {
+          "command": "diplodochelpermanager.linter.yaml",
+          "when": "explorerResourceIsFolder",
+          "group": "2.diplodoc.linter@4"
+        },
+        {
           "command": "diplodochelpermanager.wipeEmptyDirectories",
           "when": "explorerResourceIsFolder",
           "group": "z5.diplodoc.eraser@1"
@@ -695,7 +713,7 @@
     "vscode:prepublish": "npm run compile",
     "validate": "npm run lint && npm run type-check",
     "watch": "tsc -watch -p ./",
-    "compile": "esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=out/extension.js"
+    "compile": "esbuild src/extension.ts --bundle --platform=node --external:vscode --keep-names --sourcemap=inline --outfile=out/extension.js"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",

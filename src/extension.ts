@@ -10,6 +10,7 @@ import {
     TreeElement,
     getFolderPathFromElement,
 } from './tocTreeProvider';
+import { TocDragAndDropController } from './tocDragAndDrop';
 
 let provider: TocTreeProvider | undefined;
 let treeView: vscode.TreeView<TreeElement> | undefined;
@@ -135,9 +136,11 @@ export function activate(context: vscode.ExtensionContext) {
         provider.assetDisplayMode // изначально 'alias'
     );
 
+    const controller = new TocDragAndDropController(provider);
     treeView = vscode.window.createTreeView('diplodochelpermanager', {
         treeDataProvider: provider,
         showCollapseAll: true,
+        dragAndDropController: controller,
     });
     context.subscriptions.push(treeView);
     updateTreeViewTitle();
