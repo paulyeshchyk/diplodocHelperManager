@@ -51,6 +51,8 @@ export const HELPER_COMMANDS: ReadonlyArray<HelperCommandSpec> = [
     // ─── Explorer: подменю Lint ───
     { id: 'diplodochelpermanager.linterLinks', helperId: 'diplodoc-helper.linter.links', needsUri: true, needsEditor: false },
     { id: 'diplodochelpermanager.wipeEmptyDirectories', helperId: 'diplodoc-helper.wipeEmptyDirectories', needsUri: true, needsEditor: false },
+    { id: 'diplodochelpermanager.linterSectionIndex', helperId: 'diplodoc-helper.linter.sectionIndex', needsUri: true, needsEditor: false },
+    { id: 'diplodochelpermanager.fixSectionIndex', helperId: 'diplodoc-helper.fix.sectionIndex', needsUri: true, needsEditor: false },
 
     // ─── Explorer: подменю Reindexier ───
     { id: 'diplodochelpermanager.reindexDirectories', helperId: 'diplodoc-helper.reindexDirectories', needsUri: true, needsEditor: false },
