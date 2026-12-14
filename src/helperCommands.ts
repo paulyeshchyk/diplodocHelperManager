@@ -37,6 +37,8 @@ export const HELPER_COMMANDS: ReadonlyArray<HelperCommandSpec> = [
     { id: 'diplodochelpermanager.yamlFormat', helperId: 'diplodoc-helper.yaml.format', needsUri: false, needsEditor: true },
     { id: 'diplodochelpermanager.mdFormat', helperId: 'diplodoc-helper.md.format', needsUri: false, needsEditor: true },
     { id: 'diplodochelpermanager.note.add', helperId: 'diplodoc-helper.note.add', needsUri: false, needsEditor: true },
+    { id: 'diplodochelpermanager.term.footnote.add', helperId: 'diplodoc-helper.term.footnote.Add', needsUri: false, needsEditor: true },
+    { id: 'diplodochelpermanager.abbr.footnote.add', helperId: 'diplodoc-helper.abbr.footnote.Add', needsUri: false, needsEditor: true },
 
     // ─── Explorer: подменю Context ───
     { id: 'diplodochelpermanager.contextUpdate', helperId: 'diplodoc-helper.context.Update', needsUri: true, needsEditor: false },

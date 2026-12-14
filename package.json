@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.5.5",
+  "version": "1.5.8",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -257,6 +257,14 @@
       {
         "command": "diplodochelpermanager.note.add",
         "title": "Заметки: Добавить"
+      },
+      {
+        "command": "diplodochelpermanager.term.footnote.add",
+        "title": "Сноска: Добавить"
+      },
+      {
+        "command": "diplodochelpermanager.abbr.footnote.add",
+        "title": "Сноска: Добавить"
       },
       {
         "command": "diplodochelpermanager.revealInFileManager",
@@ -566,8 +574,18 @@
           "group": "a8.diplodoc.section@4"
         },
         {
+          "command": "diplodochelpermanager.abbr.footnote.add",
+          "when": "editorLangId == yaml && !editorReadonly && editorHasSelection && resourceFilename == abbreviations.yaml",
+          "group": "a8.diplodoc.section@4"
+        },
+        {
+          "command": "diplodochelpermanager.term.footnote.add",
+          "when": "editorLangId == yaml && !editorReadonly && editorHasSelection && resourceFilename == terms.yaml",
+          "group": "a8.diplodoc.section@4"
+        },
+        {
           "command": "diplodochelpermanager.footnoteInsert",
-          "when": "(editorLangId == yaml || editorLangId == markdown) && editorHasSelection",
+          "when": "editorLangId == markdown && editorHasSelection",
           "group": "a8.diplodoc.section@5"
         },
         {
