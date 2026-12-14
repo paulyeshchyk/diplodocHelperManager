@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -264,6 +264,10 @@
       },
       {
         "command": "diplodochelpermanager.abbr.footnote.add",
+        "title": "Сноска: Добавить"
+      },
+      {
+        "command": "diplodochelpermanager.gost.footnote.Add",
         "title": "Сноска: Добавить"
       },
       {
@@ -576,6 +580,11 @@
         {
           "command": "diplodochelpermanager.abbr.footnote.add",
           "when": "!editorReadonly && editorHasSelection && resourceFilename == abbreviations.yaml",
+          "group": "a8.diplodoc.section@4"
+        },
+        {
+          "command": "diplodochelpermanager.gost.footnote.Add",
+          "when": "!editorReadonly && editorHasSelection && resourceFilename == gosts.yaml",
           "group": "a8.diplodoc.section@4"
         },
         {
