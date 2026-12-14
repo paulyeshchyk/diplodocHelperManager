@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.5.8",
+  "version": "1.6.0",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -545,12 +545,12 @@
         },
         {
           "command": "diplodochelpermanager.pasteLink",
-          "when": "editorTextFocus && !editorReadonly && (diplodoc-helper:canPasteMarkdownLink || resourceFilename =~ /^(gosts|abbreviations)\\.yaml$/)",
+          "when": "editorTextFocus && !editorReadonly && (diplodoc-helper:canPasteMarkdownLink || resourceFilename =~ /^(gosts|abbreviations|terms)\\.yaml$/)",
           "group": "8.diplodoc.section@3"
         },
         {
           "command": "diplodochelpermanager.handleTableSize",
-          "when": "editorTextFocus && !editorReadonly",
+          "when": "resourceExtname == .md && editorTextFocus && !editorReadonly",
           "group": "a11.diplodoc.section@1"
         },
         {
@@ -560,7 +560,7 @@
         },
         {
           "command": "diplodochelpermanager.termAdd",
-          "when": "editorLangId == yaml || editorLangId == markdown",
+          "when": "resourceExtname == .yaml || resourceExtname == .md",
           "group": "a8.diplodoc.section@2"
         },
         {
@@ -570,17 +570,17 @@
         },
         {
           "command": "diplodochelpermanager.note.add",
-          "when": "!editorReadonly",
+          "when": "editorLangId == markdown && !editorReadonly",
           "group": "a8.diplodoc.section@4"
         },
         {
           "command": "diplodochelpermanager.abbr.footnote.add",
-          "when": "editorLangId == yaml && !editorReadonly && editorHasSelection && resourceFilename == abbreviations.yaml",
+          "when": "!editorReadonly && editorHasSelection && resourceFilename == abbreviations.yaml",
           "group": "a8.diplodoc.section@4"
         },
         {
           "command": "diplodochelpermanager.term.footnote.add",
-          "when": "editorLangId == yaml && !editorReadonly && editorHasSelection && resourceFilename == terms.yaml",
+          "when": "!editorReadonly && editorHasSelection && resourceFilename == terms.yaml",
           "group": "a8.diplodoc.section@4"
         },
         {
@@ -590,7 +590,7 @@
         },
         {
           "command": "diplodochelpermanager.anchorInsert",
-          "when": "(editorLangId == yaml || editorLangId == markdown) && editorHasSelection",
+          "when": "editorLangId == markdown && editorHasSelection",
           "group": "a8.diplodoc.section@6"
         },
         {
@@ -728,10 +728,11 @@
     "lint": "echo 'Lint'",
     "type-check": "tsc --noEmit",
     "test": "echo 'jest'",
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run compile:prod",
     "validate": "npm run lint && npm run type-check",
     "watch": "tsc -watch -p ./",
-    "compile": "esbuild src/extension.ts --bundle --platform=node --external:vscode --keep-names --sourcemap=inline --outfile=out/extension.js"
+    "compile:prod": "esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=out/extension.js",
+    "compile:debug": "esbuild src/extension.ts --bundle --platform=node --external:vscode --keep-names --sourcemap=inline --outfile=out/extension.js"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
