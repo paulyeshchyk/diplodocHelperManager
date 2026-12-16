@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -197,6 +197,10 @@
       {
         "command": "diplodochelpermanager.fix.yaml",
         "title": "Исправить yaml"
+      },
+      {
+        "command": "diplodochelpermanager.linter.frontmatter",
+        "title": "Проверить контексты"
       },
       {
         "command": "diplodochelpermanager.linter.yaml",
@@ -674,9 +678,14 @@
           "group": "2.diplodoc.linter@3"
         },
         {
-          "command": "diplodochelpermanager.linter.yaml",
+          "command": "diplodochelpermanager.linter.frontmatter",
           "when": "explorerResourceIsFolder",
           "group": "2.diplodoc.linter@4"
+        },
+        {
+          "command": "diplodochelpermanager.linter.yaml",
+          "when": "explorerResourceIsFolder",
+          "group": "2.diplodoc.linter@5"
         },
         {
           "command": "diplodochelpermanager.wipeEmptyDirectories",
