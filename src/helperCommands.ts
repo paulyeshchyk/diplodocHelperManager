@@ -20,9 +20,11 @@ export const HELPER_COMMANDS: ReadonlyArray<HelperCommandSpec> = [
     { id: 'diplodochelpermanager.deleteSection', helperId: 'diplodoc-helper.smart.delete', needsUri: true, needsEditor: false },
     { id: 'diplodochelpermanager.renameSection', helperId: 'diplodoc-helper.renameSection', needsUri: true, needsEditor: false },
     { id: 'diplodochelpermanager.moveSection', helperId: 'diplodoc-helper.moveSection', needsUri: true, needsEditor: false },
+    { id: 'diplodochelpermanager.convertToSection',helperId:'diplodoc-helper.section.convert.toSection', needsUri: true, needsEditor: false},
     { id: 'diplodochelpermanager.copyLink', helperId: 'diplodoc-helper.copyLink', needsUri: true, needsEditor: false },
 
     // ─── Editor: основной раздел ───
+    { id: 'diplodochelpermanager.content.append', helperId:'diplodoc-helper.content.append', needsUri: true, needsEditor: false},
     { id: 'diplodochelpermanager.moveContent', helperId: 'diplodoc-helper.moveContent', needsUri: false, needsEditor: true },
     { id: 'diplodochelpermanager.duplicateContent', helperId: 'diplodoc-helper.duplicateContent', needsUri: false, needsEditor: true },
     { id: 'diplodochelpermanager.pasteImageFromClipboard', helperId: 'diplodoc-helper.pasteImageFromClipboard', needsUri: false, needsEditor: true },

@@ -2,7 +2,7 @@
   "name": "diplodochelpermanager",
   "displayName": "Diplodoc Helper Manager",
   "description": "Tree view of documentation structure based on Diplodoc toc.yaml files",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "publisher": "paulyestchick",
   "repository": {
     "url": "https://github.com/paulyeshchyk/diplodocHelperManager"
@@ -101,6 +101,14 @@
         "command": "diplodochelpermanager.copyLink",
         "title": "Копировать ссылку",
         "icon": "$(link)"
+      },
+      {
+        "command": "diplodochelpermanager.content.append",
+        "title": "Добавить в содержание"
+      },
+      {
+        "command": "diplodochelpermanager.convertToSection",
+        "title": "Преобразовать в раздел"
       },
       {
         "command": "diplodochelpermanager.moveContent",
@@ -498,6 +506,18 @@
           "command": "diplodochelpermanager.moveSection",
           "when": "explorerResourceIsFolder",
           "group": "1.diplodoc.section@4"
+        },
+        {
+          "command": "diplodochelpermanager.convertToSection",
+          "title": "Преобразовать в раздел",
+          "when": "resourceExtname == .md",
+          "group": "1.diplodoc.section@5"
+        },
+        {
+          "command": "diplodochelpermanager.content.append",
+          "title": "Добавить в содержание",
+          "when": "explorerResourceIsFolder  || resourceExtname == .md",
+          "group": "2.diplodoc.section@0"
         },
         {
           "command": "diplodochelpermanager.copyLink",
